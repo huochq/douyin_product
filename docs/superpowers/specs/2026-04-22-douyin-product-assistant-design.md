@@ -373,16 +373,52 @@ spiders:
 
 ## 10. 部署方案
 
-### 10.1 Docker Compose 编排
+### 10.1 本地开发环境（推荐）
 
-四个服务容器：mysql、redis、backend、collector、frontend。
+本机已部署 Dify（Docker Desktop），为避免影响工作环境，开发阶段仅数据库使用 Docker：
+
+| 服务 | 运行方式 | 端口 |
+|------|---------|------|
+| MySQL 8.0 | Docker 独立实例 | 3307（避开 Dify 的 3306） |
+| Redis 7 | Docker 独立实例 | 6380（避开 Dify 的 6379） |
+| Spring Boot | 本地 IDE 运行 | 8080 |
+| Python 采集器 | 本地 Python 运行 | - |
+| Vue3 前端 | 本地 Vite dev server | 5173 |
+
+使用 `docker-compose.dev.yml` 仅启动 MySQL 和 Redis：
+
+```bash
+docker-compose -f docker-compose.dev.yml up -d
+```
+
+启动流程：
+
+```bash
+# 1. 启动数据库服务
+docker-compose -f docker-compose.dev.yml up -d
+
+# 2. 启动后端（IDE 中运行 Spring Boot，或命令行）
+cd backend && mvn spring-boot:run
+
+# 3. 启动前端
+cd frontend && npm run dev
+
+# 4. 启动采集器
+cd collector && python scheduler.py
+
+# 访问 http://localhost:5173
+```
+
+### 10.2 生产/完整部署（Docker Compose 编排）
+
+后期需要完整部署时，使用 `docker-compose.yml` 全容器编排：
+
+五个服务容器：mysql、redis、backend、collector、frontend。
 
 - frontend 容器内 Nginx 反向代理 `/api` 到 backend:8080
 - collector 依赖 mysql 和 redis
 - backend 依赖 mysql 和 redis
 - 敏感配置通过 .env 文件管理
-
-### 10.2 启动流程
 
 ```bash
 cp .env.example .env    # 填入实际配置

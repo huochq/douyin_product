@@ -1,0 +1,15 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+const routes = [
+  { path: '/', name: 'dashboard', component: () => import('../views/Dashboard.vue') },
+  { path: '/hot', name: 'hot', component: () => import('../views/product/HotRank.vue') },
+  { path: '/rising', name: 'rising', component: () => import('../views/product/RisingList.vue') },
+  { path: '/blueocean', name: 'blueocean', component: () => import('../views/product/BlueOcean.vue') },
+  { path: '/settings', name: 'settings', component: () => import('../views/product/CategoryConfig.vue') },
+  { path: '/tasks', name: 'tasks', component: () => import('../views/CollectTasks.vue') },
+]
+
+export default createRouter({
+  history: createWebHistory(),
+  routes,
+})

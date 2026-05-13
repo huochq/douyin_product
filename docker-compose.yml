@@ -1,0 +1,91 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: dpa-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --init-connect='SET NAMES utf8mb4' --skip-character-set-client-handshake
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: dpa-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: dpa-backend
+    restart: unless-stopped
+    ports:
+      - "8082:8080"
+    environment:
+      SERVER_PORT: "8080"
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+      SPRING_DATA_REDIS_HOST: ${SPRING_DATA_REDIS_HOST}
+      SPRING_DATA_REDIS_PORT: ${SPRING_DATA_REDIS_PORT}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  collector:
+    build:
+      context: ./collector
+      dockerfile: Dockerfile
+    container_name: dpa-collector
+    restart: unless-stopped
+    environment:
+      COLLECTOR_DB_HOST: ${COLLECTOR_DB_HOST}
+      COLLECTOR_DB_PORT: ${COLLECTOR_DB_PORT}
+      COLLECTOR_DB_USER: ${COLLECTOR_DB_USER}
+      COLLECTOR_DB_PASSWORD: ${COLLECTOR_DB_PASSWORD}
+      COLLECTOR_DB_NAME: ${COLLECTOR_DB_NAME}
+      COLLECTOR_REDIS_HOST: ${COLLECTOR_REDIS_HOST}
+      COLLECTOR_REDIS_PORT: ${COLLECTOR_REDIS_PORT}
+      JULIANG_COOKIE: ${JULIANG_COOKIE:-}
+      JULIANG_SHOP_COOKIE: ${JULIANG_SHOP_COOKIE:-}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: dpa-frontend
+    restart: unless-stopped
+    ports:
+      - "8083:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
+  redis_data:

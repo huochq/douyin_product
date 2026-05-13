@@ -1,0 +1,19 @@
+package com.douyin.assistant.module.product.model;
+
+import com.baomidou.mybatisplus.annotation.*;
+import lombok.Data;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Data
+@TableName("product_score")
+public class ProductScore {
+    @TableId(type = IdType.AUTO)
+    private Long id;
+    private Long productId;
+    private Long categoryId;
+    private BigDecimal totalScore;
+    private String scoreDetail;
+    private String productType;
+    private LocalDateTime calculatedAt;
+}
