@@ -11,10 +11,11 @@ CREATE TABLE IF NOT EXISTS category (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     name VARCHAR(50) NOT NULL COMMENT '品类名称',
     code VARCHAR(20) NOT NULL UNIQUE COMMENT '品类编码: home/beauty/health/clothing',
-    weight_sales INT DEFAULT 25 COMMENT '销量增速权重 (0-100)',
+    weight_sales INT DEFAULT 40 COMMENT '销量增速权重 (0-100)',
     weight_conversion INT DEFAULT 25 COMMENT '转化率权重 (0-100)',
-    weight_commission INT DEFAULT 25 COMMENT '佣金比例权重 (0-100)',
-    weight_competition INT DEFAULT 25 COMMENT '竞争热度权重 (0-100)',
+    weight_commission INT DEFAULT 20 COMMENT '佣金比例权重 (0-100)',
+    weight_competition INT DEFAULT 15 COMMENT '竞争热度权重 (0-100)',
+    weight_quality INT DEFAULT 15 COMMENT '商品质量权重 (0-100)',
     is_active TINYINT DEFAULT 1,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -29,6 +30,9 @@ CREATE TABLE IF NOT EXISTS product (
     price DECIMAL(10,2),
     commission_rate DECIMAL(5,2) COMMENT '佣金比例%',
     cover_url VARCHAR(1000),
+    shop_score DECIMAL(3,1) COMMENT '商家体验分(0-5)',
+    product_rating DECIMAL(2,1) COMMENT '商品评分(0-5)',
+    return_rate DECIMAL(5,2) COMMENT '退货率%',
     source ENUM('juliang','juliang_shop','douyin','yuantuitui','chanmama','api') NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -47,7 +51,7 @@ CREATE TABLE IF NOT EXISTS product_metric (
     competition_score INT COMMENT '竞争热度分(0-100)',
     promoter_count INT COMMENT '带货达人数',
     snapshot_time DATETIME NOT NULL COMMENT '快照时间(整点)',
-    INDEX idx_product_time (product_id, snapshot_time),
+    UNIQUE INDEX uk_product_snapshot (product_id, snapshot_time),
     INDEX idx_snapshot_time (snapshot_time)
 ) ENGINE=InnoDB COMMENT='商品指标快照表';
 
@@ -59,11 +63,14 @@ CREATE TABLE IF NOT EXISTS product_video (
     video_url VARCHAR(1000) NOT NULL COMMENT '视频链接',
     author_name VARCHAR(100) COMMENT '达人昵称',
     author_id VARCHAR(64) COMMENT '达人ID',
+    author_douyin_id VARCHAR(64) COMMENT '抖音号',
+    author_douyin_name VARCHAR(128) COMMENT '抖音名',
     likes INT DEFAULT 0,
     comments INT DEFAULT 0,
     shares INT DEFAULT 0,
     published_at DATETIME COMMENT '视频发布时间',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE INDEX uk_product_video (product_id, video_id),
     INDEX idx_product (product_id)
 ) ENGINE=InnoDB COMMENT='商品关联视频表';
 
@@ -74,8 +81,9 @@ CREATE TABLE IF NOT EXISTS product_score (
     category_id BIGINT NOT NULL,
     total_score DECIMAL(5,2) NOT NULL COMMENT '综合评分(0-100)',
     score_detail JSON COMMENT '各维度得分明细',
-    product_type ENUM('hot','rising','blueocean') NOT NULL,
+    product_type ENUM('hot','rising','blueocean','watch','avoid','low') NOT NULL,
     calculated_at DATETIME NOT NULL,
+    UNIQUE INDEX uk_product_calculated (product_id, calculated_at),
     INDEX idx_type_score (product_type, total_score DESC),
     INDEX idx_calculated (calculated_at)
 ) ENGINE=InnoDB COMMENT='选品评分表';
@@ -94,8 +102,8 @@ CREATE TABLE IF NOT EXISTS collect_task (
 ) ENGINE=InnoDB COMMENT='采集任务日志表';
 
 -- 默认品类数据
-INSERT INTO category (name, code, weight_sales, weight_conversion, weight_commission, weight_competition) VALUES
-('美妆', 'beauty', 25, 25, 25, 25),
-('家居', 'home', 25, 25, 25, 25),
-('健康', 'health', 25, 25, 25, 25),
-('服饰', 'clothing', 25, 25, 25, 25);
+INSERT INTO category (name, code, weight_sales, weight_conversion, weight_commission, weight_competition, weight_quality) VALUES
+('美妆', 'beauty', 40, 25, 20, 15, 15),
+('家居', 'home', 40, 25, 20, 15, 15),
+('健康', 'health', 40, 25, 20, 15, 15),
+('服饰', 'clothing', 40, 25, 20, 15, 15);
