@@ -9,11 +9,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -27,62 +29,78 @@ public class ScoringService {
     private final StringRedisTemplate redisTemplate;
 
     public void calculateAll() {
-        try {
-            List<Category> categories = categoryService.listActive();
-            for (Category cat : categories) {
+        cleanOldScores();
+
+        List<Category> categories = categoryService.listActive();
+        for (Category cat : categories) {
+            try {
                 calculateForCategory(cat);
+            } catch (Exception e) {
+                log.error("Scoring failed for category {}: {}", cat.getName(), e.getMessage(), e);
             }
-            clearCache();
-            log.info("Scoring calculation completed for {} categories", categories.size());
-        } catch (Exception e) {
-            log.error("Scoring calculation failed", e);
         }
+        clearCache();
+        log.info("Scoring calculation completed for {} categories", categories.size());
     }
 
-    private void calculateForCategory(Category cat) {
-        List<Product> products = productMapper.selectList(
-                new LambdaQueryWrapper<Product>().eq(Product::getCategoryId, cat.getId()));
+    @Transactional
+    protected void calculateForCategory(Category cat) {
+        List<Product> products = productMapper.selectByCategoryId(cat.getId());
+        if (products.isEmpty()) return;
+
+        List<ProductMetric> latestMetrics = metricMapper.selectLatestByCategoryId(cat.getId());
+        Map<Long, ProductMetric> metricMap = latestMetrics.stream()
+                .collect(Collectors.toMap(ProductMetric::getProductId, m -> m, (a, b) -> a));
 
         BigDecimal w1 = BigDecimal.valueOf(cat.getWeightSales());
         BigDecimal w2 = BigDecimal.valueOf(cat.getWeightConversion());
         BigDecimal w3 = BigDecimal.valueOf(cat.getWeightCommission());
         BigDecimal w4 = BigDecimal.valueOf(cat.getWeightCompetition());
-        BigDecimal total = w1.add(w2).add(w3).add(w4);
+        BigDecimal w5 = BigDecimal.valueOf(cat.getWeightQuality() != null ? cat.getWeightQuality() : 15);
+        BigDecimal total = w1.add(w2).add(w3).add(w4).add(w5);
         if (total.compareTo(BigDecimal.ZERO) == 0) return;
 
         BigDecimal nw1 = w1.divide(total, 4, RoundingMode.HALF_UP);
         BigDecimal nw2 = w2.divide(total, 4, RoundingMode.HALF_UP);
         BigDecimal nw3 = w3.divide(total, 4, RoundingMode.HALF_UP);
         BigDecimal nw4 = w4.divide(total, 4, RoundingMode.HALF_UP);
+        BigDecimal nw5 = w5.divide(total, 4, RoundingMode.HALF_UP);
 
-        for (Product product : products) {
-            List<ProductMetric> metrics = metricMapper.selectList(
-                    new LambdaQueryWrapper<ProductMetric>()
-                            .eq(ProductMetric::getProductId, product.getId())
-                            .orderByDesc(ProductMetric::getSnapshotTime)
-                            .last("LIMIT 2"));
+        List<Double> salesValues = new ArrayList<>();
+        List<Double> commissionValues = new ArrayList<>();
+        List<Double> competitionValues = new ArrayList<>();
+        List<Double> qualityValues = new ArrayList<>();
 
-            if (metrics.isEmpty()) continue;
+        for (Product p : products) {
+            ProductMetric m = metricMap.get(p.getId());
+            salesValues.add(calcSalesRaw(m));
+            commissionValues.add(calcCommissionRaw(p));
+            competitionValues.add(calcCompetitionRaw(m));
+            qualityValues.add(calcQualityRaw(p));
+        }
 
-            ProductMetric latest = metrics.get(0);
-            int salesScore = calcSalesScore(metrics);
-            int conversionScore = calcConversionScore(latest);
-            int commissionScore = calcCommissionScore(product);
-            int competitionScore = calcCompetitionScore(latest);
+        for (int i = 0; i < products.size(); i++) {
+            Product p = products.get(i);
+            ProductMetric m = metricMap.get(p.getId());
+
+            int salesScore = percentileRank(salesValues, salesValues.get(i));
+            int commissionScore = percentileRank(commissionValues, commissionValues.get(i));
+            int competitionScore = 100 - percentileRank(competitionValues, competitionValues.get(i));
+            int qualityScore = percentileRank(qualityValues, qualityValues.get(i));
 
             BigDecimal composite = BigDecimal.valueOf(salesScore).multiply(nw1)
-                    .add(BigDecimal.valueOf(conversionScore).multiply(nw2))
-                    .add(BigDecimal.valueOf(commissionScore).multiply(nw3))
-                    .add(BigDecimal.valueOf(competitionScore).multiply(nw4));
+                    .add(BigDecimal.valueOf(commissionScore).multiply(nw2))
+                    .add(BigDecimal.valueOf(competitionScore).multiply(nw4))
+                    .add(BigDecimal.valueOf(qualityScore).multiply(nw5));
 
-            String type = classify(composite.intValue(), salesScore, competitionScore);
+            String type = classify(composite.intValue(), salesScore, competitionScore, p, m);
 
             String detail = String.format(
-                    "{\"sales\":%d,\"conversion\":%d,\"commission\":%d,\"competition\":%d}",
-                    salesScore, conversionScore, commissionScore, competitionScore);
+                    "{\"sales\":%d,\"commission\":%d,\"competition\":%d,\"quality\":%d}",
+                    salesScore, commissionScore, competitionScore, qualityScore);
 
             ProductScore score = new ProductScore();
-            score.setProductId(product.getId());
+            score.setProductId(p.getId());
             score.setCategoryId(cat.getId());
             score.setTotalScore(composite.setScale(2, RoundingMode.HALF_UP));
             score.setScoreDetail(detail);
@@ -93,44 +111,65 @@ public class ScoringService {
         }
     }
 
-    private int calcSalesScore(List<ProductMetric> metrics) {
-        if (metrics.size() < 2) return 0;
-        int prev = metrics.get(1).getSalesCount();
-        int curr = metrics.get(0).getSalesCount();
-        if (prev == 0) return curr > 0 ? 50 : 0;
-        double growth = (double) (curr - prev) / prev * 100;
-        return Math.min(100, (int) (growth / 2));
+    private double calcSalesRaw(ProductMetric m) {
+        if (m == null || m.getSalesCount() == null) return 0;
+        return m.getSalesCount().doubleValue();
     }
 
-    private int calcConversionScore(ProductMetric m) {
-        BigDecimal rate = m.getConversionRate();
-        if (rate == null) return 0;
-        return Math.min(100, rate.multiply(BigDecimal.valueOf(10)).intValue());
+    private double calcCommissionRaw(Product p) {
+        BigDecimal price = p.getPrice();
+        BigDecimal rate = p.getCommissionRate();
+        if (price == null || rate == null) return 0;
+        return price.multiply(rate).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP).doubleValue();
     }
 
-    private int calcCommissionScore(Product product) {
-        BigDecimal rate = product.getCommissionRate();
-        if (rate == null) return 0;
-        return Math.min(100, rate.multiply(BigDecimal.valueOf(3)).intValue());
+    private double calcCompetitionRaw(ProductMetric m) {
+        if (m == null || m.getPromoterCount() == null) return 0;
+        return m.getPromoterCount().doubleValue();
     }
 
-    private int calcCompetitionScore(ProductMetric m) {
-        Integer count = m.getPromoterCount();
-        if (count == null || count == 0) return 100;
-        return Math.max(0, 100 - count / 10);
+    private double calcQualityRaw(Product p) {
+        double score = 50.0;
+        if (p.getShopScore() != null) score += (p.getShopScore().doubleValue() / 5.0) * 20;
+        if (p.getProductRating() != null) score += (p.getProductRating().doubleValue() / 5.0) * 20;
+        if (p.getReturnRate() != null) score -= p.getReturnRate().doubleValue();
+        return Math.max(0, score);
     }
 
-    private String classify(int composite, int salesScore, int competitionScore) {
+    private int percentileRank(List<Double> values, double target) {
+        if (values.isEmpty()) return 0;
+        long below = values.stream().filter(v -> v < target).count();
+        return (int) ((below * 100.0) / values.size());
+    }
+
+    private String classify(int composite, int salesScore, int competitionScore,
+                            Product p, ProductMetric m) {
+        if (p.getShopScore() != null && p.getShopScore().doubleValue() < 4.0) return "avoid";
+        if (p.getReturnRate() != null && p.getReturnRate().doubleValue() > 20) return "avoid";
+
         if (composite >= 80 && salesScore >= 70) return "hot";
-        if (composite >= 60 && salesScore >= 60) return "rising";
-        if (competitionScore >= 75 && composite >= 50) return "blueocean";
-        return "rising";
+        if (composite >= 60 && salesScore >= 50) return "rising";
+        if (competitionScore >= 80 && composite >= 50) {
+            if (m != null && m.getSalesCount() != null && m.getSalesCount() > 0) return "blueocean";
+        }
+        if (composite >= 30) return "watch";
+        return "low";
+    }
+
+    private void cleanOldScores() {
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(7);
+        scoreMapper.delete(new LambdaQueryWrapper<ProductScore>()
+                .lt(ProductScore::getCalculatedAt, cutoff));
     }
 
     private void clearCache() {
-        var keys = redisTemplate.keys("dpa:*");
-        if (keys != null && !keys.isEmpty()) {
-            redisTemplate.delete(keys);
+        String[] prefixes = {"dpa:products:", "dpa:product:", "dpa:videos:", "dpa:metrics:",
+                "dpa:dashboard:summary", "dpa:dashboard:trend"};
+        for (String prefix : prefixes) {
+            var keys = redisTemplate.keys(prefix + "*");
+            if (keys != null && !keys.isEmpty()) {
+                redisTemplate.delete(keys);
+            }
         }
     }
 }

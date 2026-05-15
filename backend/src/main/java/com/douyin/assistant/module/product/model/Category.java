@@ -15,6 +15,7 @@ public class Category {
     private Integer weightConversion;
     private Integer weightCommission;
     private Integer weightCompetition;
+    private Integer weightQuality;
     private Integer isActive;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

@@ -14,6 +14,8 @@ public class ProductVideo {
     private String videoUrl;
     private String authorName;
     private String authorId;
+    private String authorDouyinId;
+    private String authorDouyinName;
     private Integer likes;
     private Integer comments;
     private Integer shares;

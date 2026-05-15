@@ -16,16 +16,17 @@ public class CategoryService extends ServiceImpl<CategoryMapper, Category> {
     }
 
     public Category updateWeights(Long id, int weightSales, int weightConversion,
-                                  int weightCommission, int weightCompetition) {
+                                  int weightCommission, int weightCompetition, int weightQuality) {
         Category cat = getById(id);
         if (cat == null) {
             throw new IllegalArgumentException("品类不存在: " + id);
         }
-        validateWeights(weightSales, weightConversion, weightCommission, weightCompetition);
+        validateWeights(weightSales, weightConversion, weightCommission, weightCompetition, weightQuality);
         cat.setWeightSales(weightSales);
         cat.setWeightConversion(weightConversion);
         cat.setWeightCommission(weightCommission);
         cat.setWeightCompetition(weightCompetition);
+        cat.setWeightQuality(weightQuality);
         updateById(cat);
         return cat;
     }

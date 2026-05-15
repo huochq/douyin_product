@@ -42,6 +42,22 @@ public class ProductController {
         return ApiResponse.ok(productService.listByType("blueocean", page, size, categoryId));
     }
 
+    @GetMapping("/watch")
+    public ApiResponse<Page<Map<String, Object>>> watch(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) Long categoryId) {
+        return ApiResponse.ok(productService.listByType("watch", page, size, categoryId));
+    }
+
+    @GetMapping("/avoid")
+    public ApiResponse<Page<Map<String, Object>>> avoid(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) Long categoryId) {
+        return ApiResponse.ok(productService.listByType("avoid", page, size, categoryId));
+    }
+
     @GetMapping("/{id}")
     public ApiResponse<Map<String, Object>> detail(@PathVariable Long id) {
         return ApiResponse.ok(productService.getDetail(id));

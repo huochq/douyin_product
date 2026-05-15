@@ -16,6 +16,9 @@ public class Product {
     private BigDecimal price;
     private BigDecimal commissionRate;
     private String coverUrl;
+    private BigDecimal shopScore;
+    private BigDecimal productRating;
+    private BigDecimal returnRate;
     private String source;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
