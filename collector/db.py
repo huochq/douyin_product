@@ -33,8 +33,9 @@ def get_connection():
 
 def upsert_product(conn, category_id: int, source_id: str, title: str,
                    price: float, commission_rate: float, cover_url: str,
-                   source: str) -> int:
-    """插入或更新商品，返回 product id"""
+                   source: str, shop_score=None, product_rating=None,
+                   return_rate=None) -> int:
+    """插入或更新商品，返回 product id（不自动 commit，由调用方统一提交）"""
     with conn.cursor() as cur:
         cur.execute(
             "SELECT id FROM product WHERE source_id=%s AND source=%s",
@@ -44,19 +45,20 @@ def upsert_product(conn, category_id: int, source_id: str, title: str,
         if row:
             cur.execute(
                 """UPDATE product SET title=%s, price=%s, commission_rate=%s,
-                   cover_url=%s, category_id=%s, updated_at=%s
+                   cover_url=%s, category_id=%s, shop_score=%s, product_rating=%s,
+                   return_rate=%s, updated_at=%s
                    WHERE id=%s""",
-                (title, price, commission_rate, cover_url, category_id, datetime.now(), row["id"]),
+                (title, price, commission_rate, cover_url, category_id,
+                 shop_score, product_rating, return_rate, datetime.now(), row["id"]),
             )
-            conn.commit()
             return row["id"]
         cur.execute(
             """INSERT INTO product (category_id, source_id, title, price,
-               commission_rate, cover_url, source)
-               VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-            (category_id, source_id, title, price, commission_rate, cover_url, source),
+               commission_rate, cover_url, source, shop_score, product_rating, return_rate)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+            (category_id, source_id, title, price, commission_rate, cover_url, source,
+             shop_score, product_rating, return_rate),
         )
-        conn.commit()
         return cur.lastrowid
 
 
@@ -66,28 +68,29 @@ def insert_metric(conn, product_id: int, sales_count: int,
                   snapshot_time: datetime):
     with conn.cursor() as cur:
         cur.execute(
-            """INSERT INTO product_metric (product_id, sales_count,
+            """INSERT IGNORE INTO product_metric (product_id, sales_count,
                sales_growth_rate, conversion_rate, competition_score,
                promoter_count, snapshot_time)
                VALUES (%s, %s, %s, %s, %s, %s, %s)""",
             (product_id, sales_count, sales_growth_rate, conversion_rate,
              competition_score, promoter_count, snapshot_time),
         )
-        conn.commit()
 
 
 def insert_video(conn, product_id: int, video_id: str, video_url: str,
                  author_name: str, author_id: str, likes: int,
-                 comments: int, shares: int, published_at):
+                 comments: int, shares: int, published_at,
+                 author_douyin_id: str = "", author_douyin_name: str = ""):
     with conn.cursor() as cur:
         cur.execute(
-            """INSERT INTO product_video (product_id, video_id, video_url,
-               author_name, author_id, likes, comments, shares, published_at)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+            """INSERT IGNORE INTO product_video (product_id, video_id, video_url,
+               author_name, author_id, author_douyin_id, author_douyin_name,
+               likes, comments, shares, published_at)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
             (product_id, video_id, video_url, author_name, author_id,
+             author_douyin_id, author_douyin_name,
              likes, comments, shares, published_at),
         )
-        conn.commit()
 
 
 def insert_collect_task(conn, spider_name: str, status: str,
@@ -100,7 +103,6 @@ def insert_collect_task(conn, spider_name: str, status: str,
                VALUES (%s, %s, %s, %s, %s, %s)""",
             (spider_name, status, item_count, error_msg, started_at, finished_at),
         )
-        conn.commit()
         return cur.lastrowid
 
 
@@ -109,6 +111,30 @@ def get_category_map(conn) -> dict[str, int]:
     with conn.cursor() as cur:
         cur.execute("SELECT id, code FROM category WHERE is_active=1")
         return {row["code"]: row["id"] for row in cur.fetchall()}
+
+
+def get_category_name_map(conn) -> dict[str, int]:
+    """返回 name -> id 的品类映射（用于 category_name 匹配）"""
+    with conn.cursor() as cur:
+        cur.execute("SELECT id, name FROM category WHERE is_active=1")
+        return {row["name"]: row["id"] for row in cur.fetchall()}
+
+
+def get_or_create_category(conn, category_name: str) -> int:
+    """按名称查找品类，不存在则创建（status=pending）"""
+    with conn.cursor() as cur:
+        cur.execute("SELECT id FROM category WHERE name=%s", (category_name,))
+        row = cur.fetchone()
+        if row:
+            return row["id"]
+        code = category_name.lower().replace(" ", "_")[:20]
+        cur.execute(
+            """INSERT INTO category (name, code, weight_sales, weight_conversion,
+               weight_commission, weight_competition, weight_quality)
+               VALUES (%s, %s, 40, 25, 20, 15, 15)""",
+            (category_name, code),
+        )
+        return cur.lastrowid
 
 
 def get_last_snapshot(conn, product_id: int):
