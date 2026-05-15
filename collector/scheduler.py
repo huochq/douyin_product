@@ -25,6 +25,7 @@ def get_redis_client():
 
 SPIDER_MAP = {
     "juliang": "spiders.product.juliang_spider.JuliangSpider",
+    "juliang_detail": "spiders.product.juliang_detail_spider.JuliangDetailSpider",
     "juliang_shop": "spiders.product.juliang_shop_spider.JuliangShopSpider",
     "douyin_public": "spiders.product.douyin_public.DouyinPublicSpider",
 }
@@ -47,10 +48,21 @@ def run_spider(name: str):
         spider = get_spider(name)
         result = spider.run()
         print(f"[{datetime.now()}] Spider '{name}' done: {result['item_count']} items")
+        _notify_completion(name)
         return result
     except Exception as e:
         print(f"[{datetime.now()}] Spider '{name}' failed: {e}")
         return {"spider": name, "item_count": 0, "error": str(e)}
+
+
+def _notify_completion(spider_name: str):
+    """通知 Spring Boot 采集完成"""
+    try:
+        r = get_redis_client()
+        channel = load_config()["redis"]["channel"]
+        r.publish(channel, f'{{"timestamp":"{datetime.now().isoformat()}","spider":"{spider_name}"}}')
+    except Exception as e:
+        print(f"[{datetime.now()}] Redis publish failed: {e}")
 
 
 def run_all_spiders():
@@ -86,9 +98,13 @@ def start_scheduler():
         print("No enabled spiders with cron config found.")
         return
 
-    # 使用最早的 cron 作为统一调度触发器
-    first_cron = next(iter(spider_crons.values()))
-    scheduler.add_job(run_all_spiders, CronTrigger.from_crontab(first_cron), id="collect_all")
+    for spider_name, cron_expr in spider_crons.items():
+        job_id = f"collect_{spider_name}"
+        scheduler.add_job(
+            run_spider, CronTrigger.from_crontab(cron_expr), id=job_id,
+            args=[spider_name], name=spider_name,
+        )
+        print(f"  Scheduled spider '{spider_name}' with cron '{cron_expr}'")
 
     # 启动 Redis 订阅监听手动触发
     r = get_redis_client()
