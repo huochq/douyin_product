@@ -21,6 +21,11 @@
       <el-table-column prop="score.scoreDetail" label="评分明细" width="200">
         <template #default="{ row }">{{ row.score?.scoreDetail }}</template>
       </el-table-column>
+      <el-table-column label="操作" width="100">
+        <template #default="{ row }">
+          <router-link :to="`/product/${row.product.id}`">查看详情</router-link>
+        </template>
+      </el-table-column>
     </el-table>
     <el-pagination style="margin-top: 16px" :current-page="page" :page-size="20" :total="productStore.total"
       layout="prev, pager, next" @current-change="(p) => { page = p; loadData() }" />

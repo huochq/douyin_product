@@ -10,7 +10,7 @@
       <el-table-column prop="score.totalScore" label="综合评分" width="100" sortable />
       <el-table-column label="操作" width="100">
         <template #default="{ row }">
-          <router-link :to="`/hot`">查看详情</router-link>
+          <router-link :to="`/product/${row.product.id}`">查看详情</router-link>
         </template>
       </el-table-column>
     </el-table>

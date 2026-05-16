@@ -5,6 +5,7 @@ const routes = [
   { path: '/hot', name: 'hot', component: () => import('../views/product/HotRank.vue') },
   { path: '/rising', name: 'rising', component: () => import('../views/product/RisingList.vue') },
   { path: '/blueocean', name: 'blueocean', component: () => import('../views/product/BlueOcean.vue') },
+  { path: '/product/:id', name: 'productDetail', component: () => import('../views/product/ProductDetail.vue') },
   { path: '/settings', name: 'settings', component: () => import('../views/product/CategoryConfig.vue') },
   { path: '/tasks', name: 'tasks', component: () => import('../views/CollectTasks.vue') },
 ]

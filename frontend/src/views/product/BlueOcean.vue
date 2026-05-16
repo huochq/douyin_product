@@ -13,6 +13,11 @@
         <el-table-column prop="score.scoreDetail" label="竞争热度" width="200">
           <template #default="{ row }">{{ row.score?.scoreDetail }}</template>
         </el-table-column>
+        <el-table-column label="操作" width="100">
+          <template #default="{ row }">
+            <router-link :to="`/product/${row.product.id}`">查看详情</router-link>
+          </template>
+        </el-table-column>
       </el-table>
     </div>
 
