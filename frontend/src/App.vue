@@ -29,6 +29,14 @@
           <el-icon><WarningFilled /></el-icon>
           <span>避坑清单</span>
         </el-menu-item>
+        <el-menu-item index="/recommend">
+          <el-icon><Star /></el-icon>
+          <span>智能推荐</span>
+        </el-menu-item>
+        <el-menu-item index="/competitors">
+          <el-icon><UserFilled /></el-icon>
+          <span>竞品监控</span>
+        </el-menu-item>
         <el-menu-item index="/settings">
           <el-icon><Setting /></el-icon>
           <span>品类配置</span>
@@ -46,7 +54,7 @@
 </template>
 
 <script setup>
-import { DataAnalysis, TrendCharts, TopRight, Compass, Setting, List, View, WarningFilled } from '@element-plus/icons-vue'
+import { DataAnalysis, TrendCharts, TopRight, Compass, Setting, List, View, WarningFilled, Star, UserFilled } from '@element-plus/icons-vue'
 </script>
 
 <style>

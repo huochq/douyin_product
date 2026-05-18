@@ -86,11 +86,14 @@ CREATE TABLE IF NOT EXISTS product_score (
     risk_level VARCHAR(10) DEFAULT 'green' COMMENT '风险等级: red/yellow/green',
     risk_detail JSON COMMENT '品质和竞争风险详情',
     action_label VARCHAR(20) COMMENT '行动建议: 立即跟进/提前布局/可以测试/观望/别碰',
+    recommend_index INT DEFAULT 0 COMMENT 'P2推荐指数(0-100)',
+    match_label VARCHAR(20) DEFAULT '' COMMENT '匹配标签: 强烈推荐/推荐测试/可以关注/低匹配/不推荐',
     calculated_at DATETIME NOT NULL,
     UNIQUE INDEX uk_product_calculated (product_id, calculated_at),
     INDEX idx_type_score (product_type, total_score DESC),
     INDEX idx_calculated (calculated_at),
-    INDEX idx_action_label (action_label)
+    INDEX idx_action_label (action_label),
+    INDEX idx_recommend (recommend_index DESC)
 ) ENGINE=InnoDB COMMENT='选品评分表';
 
 -- 采集任务日志表

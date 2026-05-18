@@ -54,6 +54,15 @@
           </el-statistic>
         </el-card>
       </el-col>
+      <el-col :span="4">
+        <el-card shadow="hover" body-style="text-align: center">
+          <el-statistic title="智能推荐" :value="dashboard.summary.recommendCount || 0">
+            <template #suffix>
+              <router-link to="/recommend" style="font-size: 12px">查看</router-link>
+            </template>
+          </el-statistic>
+        </el-card>
+      </el-col>
     </el-row>
 
     <el-card style="margin-bottom: 20px">

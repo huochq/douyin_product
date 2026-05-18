@@ -46,6 +46,7 @@ export const useProductStore = defineStore('product', () => {
       blueocean: api.getBlueoceanProducts,
       watch: api.getWatchProducts,
       avoid: api.getAvoidProducts,
+      recommend: api.getRecommendProducts,
     }[type]
     const res = await fetcher(params)
     products.value = res.data.records

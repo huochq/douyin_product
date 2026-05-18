@@ -58,6 +58,14 @@ public class ProductController {
         return ApiResponse.ok(productService.listByType("avoid", page, size, categoryId));
     }
 
+    @GetMapping("/recommend")
+    public ApiResponse<Page<Map<String, Object>>> recommend(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) Long categoryId) {
+        return ApiResponse.ok(productService.listByRecommend(page, size, categoryId));
+    }
+
     @GetMapping("/{id}")
     public ApiResponse<Map<String, Object>> detail(@PathVariable Long id) {
         return ApiResponse.ok(productService.getDetail(id));

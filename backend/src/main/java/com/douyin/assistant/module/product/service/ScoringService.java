@@ -26,6 +26,7 @@ public class ScoringService {
     private final ProductMetricMapper metricMapper;
     private final ProductScoreMapper scoreMapper;
     private final CategoryService categoryService;
+    private final MatchingService matchingService;
     private final StringRedisTemplate redisTemplate;
 
     public void calculateAll() {
@@ -139,6 +140,11 @@ public class ScoringService {
             score.setRiskDetail(riskDetail);
             score.setActionLabel(actionLabel);
             score.setCalculatedAt(LocalDateTime.now());
+
+            // P2: Matching recommendation
+            MatchingService.MatchResult match = matchingService.calculate(p, score);
+            score.setRecommendIndex(match.getRecommendIndex());
+            score.setMatchLabel(match.getMatchLabel());
 
             scoreMapper.insert(score);
         }

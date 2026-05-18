@@ -100,4 +100,37 @@ public class ProductService {
                         .eq(ProductMetric::getProductId, productId)
                         .orderByAsc(ProductMetric::getSnapshotTime));
     }
+
+    @Cacheable(value = "dpa", key = "'products:recommend:' + #page + ':' + #size + ':' + #categoryId")
+    public Page<Map<String, Object>> listByRecommend(int page, int size, Long categoryId) {
+        LambdaQueryWrapper<ProductScore> qw = new LambdaQueryWrapper<ProductScore>()
+                .gt(ProductScore::getRecommendIndex, 0)
+                .orderByDesc(ProductScore::getRecommendIndex);
+        if (categoryId != null) {
+            qw.eq(ProductScore::getCategoryId, categoryId);
+        }
+
+        Page<ProductScore> scorePage = scoreMapper.selectPage(new Page<>(page, size), qw);
+        Page<Map<String, Object>> result = new Page<>(scorePage.getCurrent(), scorePage.getSize(), scorePage.getTotal());
+
+        if (scorePage.getRecords().isEmpty()) {
+            result.setRecords(List.of());
+            return result;
+        }
+
+        List<Long> productIds = scorePage.getRecords().stream()
+                .map(ProductScore::getProductId).toList();
+        Map<Long, Product> productMap = productMapper.selectBatchIds(productIds).stream()
+                .collect(Collectors.toMap(Product::getId, p -> p));
+
+        List<Map<String, Object>> records = scorePage.getRecords().stream().map(score -> {
+            Map<String, Object> map = new HashMap<>();
+            map.put("score", score);
+            map.put("product", productMap.get(score.getProductId()));
+            return map;
+        }).toList();
+
+        result.setRecords(records);
+        return result;
+    }
 }

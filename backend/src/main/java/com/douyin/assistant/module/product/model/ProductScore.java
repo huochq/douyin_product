@@ -19,5 +19,7 @@ public class ProductScore {
     private String riskLevel;
     private String riskDetail;
     private String actionLabel;
+    private Integer recommendIndex;
+    private String matchLabel;
     private LocalDateTime calculatedAt;
 }
