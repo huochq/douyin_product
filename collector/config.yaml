@@ -35,7 +35,7 @@ scheduler:
   timezone: "Asia/Shanghai"
 
 notify:
-  # Server酱 SendKey，关注「方糖」公众号获取
-  serverchan_key: ${SERVERCHAN_KEY:-}
-  # 通知冷却时间（秒），同一spider失效不重复发
-  cooldown: 3600
+  # 钉钉群机器人 Webhook URL（免费无限制）
+  dingtalk_webhook: ${DINGTALK_WEBHOOK:-}
+  # 安全设置：加签密钥（如果机器人开启了加签，留空则不加签）
+  dingtalk_secret: ${DINGTALK_SECRET:-}
