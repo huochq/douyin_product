@@ -6,6 +6,7 @@ import redis
 from datetime import datetime
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
+from cookie_check import check_spider_cookie
 
 
 def load_config() -> dict:
@@ -43,6 +44,11 @@ def get_spider(name: str):
 
 def run_spider(name: str):
     """执行单个 spider 的完整采集流程"""
+    # Cookie 预检：失效则跳过，降低反爬风险
+    if not check_spider_cookie(name):
+        print(f"[{datetime.now()}] Spider '{name}' SKIPPED — cookie已失效")
+        return {"spider": name, "item_count": 0, "error": "cookie已失效，跳过采集"}
+
     print(f"[{datetime.now()}] Spider '{name}' started")
     try:
         spider = get_spider(name)

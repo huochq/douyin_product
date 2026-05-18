@@ -33,3 +33,9 @@ redis:
 
 scheduler:
   timezone: "Asia/Shanghai"
+
+notify:
+  # Server酱 SendKey，关注「方糖」公众号获取
+  serverchan_key: ${SERVERCHAN_KEY:-}
+  # 通知冷却时间（秒），同一spider失效不重复发
+  cooldown: 3600
