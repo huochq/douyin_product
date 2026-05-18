@@ -20,6 +20,12 @@ public class Product {
     private BigDecimal productRating;
     private BigDecimal returnRate;
     private String source;
+    private String shopName;
+    private String shopId;
+    private String brandName;
+    private String firstCategory;
+    private String secondCategory;
+    private String thirdCategory;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
