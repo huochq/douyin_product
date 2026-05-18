@@ -13,7 +13,7 @@ import yaml
 logger = logging.getLogger(__name__)
 
 _config = None
-_last_notify = {}  # spider_name -> timestamp
+_last_notify = {}  # spider_name -> 已通知标记（只通知一次）
 
 
 def _get_config():
@@ -36,12 +36,9 @@ def get_cooldown() -> int:
 
 
 def send_cookie_expired(spider_name: str, label: str = "巨量百应"):
-    """cookie失效通知，带冷却去重"""
-    now = time.time()
-    cooldown = get_cooldown()
-
-    if spider_name in _last_notify and (now - _last_notify[spider_name]) < cooldown:
-        logger.info("通知冷却中，跳过 %s 的失效通知", spider_name)
+    """cookie失效通知，每个spider只推送一次"""
+    if spider_name in _last_notify:
+        logger.info("已通知过 %s 失效，不再重复推送", spider_name)
         return
 
     sendkey = get_sendkey()
