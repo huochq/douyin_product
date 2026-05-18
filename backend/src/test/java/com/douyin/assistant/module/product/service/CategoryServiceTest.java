@@ -54,7 +54,7 @@ class CategoryServiceTest {
         when(categoryMapper.selectById(1L)).thenReturn(cat);
         when(categoryMapper.updateById(any())).thenReturn(1);
 
-        Category result = categoryService.updateWeights(1L, 30, 20, 30, 20);
+        Category result = categoryService.updateWeights(1L, 30, 20, 30, 20, 15);
 
         assertThat(result.getWeightSales()).isEqualTo(30);
         assertThat(result.getWeightConversion()).isEqualTo(20);
@@ -68,7 +68,7 @@ class CategoryServiceTest {
     void notFound() {
         when(categoryMapper.selectById(99L)).thenReturn(null);
 
-        assertThatThrownBy(() -> categoryService.updateWeights(99L, 25, 25, 25, 25))
+        assertThatThrownBy(() -> categoryService.updateWeights(99L, 25, 25, 25, 25, 15))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("品类不存在");
     }
@@ -80,7 +80,7 @@ class CategoryServiceTest {
         cat.setId(1L);
         when(categoryMapper.selectById(1L)).thenReturn(cat);
 
-        assertThatThrownBy(() -> categoryService.updateWeights(1L, 150, 25, 25, 25))
+        assertThatThrownBy(() -> categoryService.updateWeights(1L, 150, 25, 25, 25, 15))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("0-100");
     }
@@ -92,7 +92,7 @@ class CategoryServiceTest {
         cat.setId(1L);
         when(categoryMapper.selectById(1L)).thenReturn(cat);
 
-        assertThatThrownBy(() -> categoryService.updateWeights(1L, -1, 25, 25, 25))
+        assertThatThrownBy(() -> categoryService.updateWeights(1L, -1, 25, 25, 25, 15))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("0-100");
     }
@@ -105,7 +105,7 @@ class CategoryServiceTest {
         when(categoryMapper.selectById(1L)).thenReturn(cat);
         when(categoryMapper.updateById(any())).thenReturn(1);
 
-        Category result = categoryService.updateWeights(1L, 0, 100, 0, 0);
+        Category result = categoryService.updateWeights(1L, 0, 100, 0, 0, 0);
         assertThat(result.getWeightSales()).isEqualTo(0);
         assertThat(result.getWeightConversion()).isEqualTo(100);
     }

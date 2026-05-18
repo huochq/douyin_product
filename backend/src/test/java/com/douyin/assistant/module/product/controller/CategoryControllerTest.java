@@ -73,7 +73,7 @@ class CategoryControllerTest {
         cat.setWeightConversion(20);
         cat.setWeightCommission(30);
         cat.setWeightCompetition(20);
-        when(categoryService.updateWeights(1L, 30, 20, 30, 20)).thenReturn(cat);
+        when(categoryService.updateWeights(1L, 30, 20, 30, 20, 15)).thenReturn(cat);
 
         mockMvc.perform(put("/api/categories/1/weights")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -89,7 +89,7 @@ class CategoryControllerTest {
     @Test
     @DisplayName("PUT /api/categories/{id}/weights 不存在 → 400")
     void updateWeightsNotFound() throws Exception {
-        when(categoryService.updateWeights(99L, 25, 25, 25, 25))
+        when(categoryService.updateWeights(99L, 25, 25, 25, 25, 15))
                 .thenThrow(new IllegalArgumentException("品类不存在: 99"));
 
         mockMvc.perform(put("/api/categories/99/weights")
@@ -105,7 +105,7 @@ class CategoryControllerTest {
     @Test
     @DisplayName("PUT /api/categories/{id}/weights 权重超范围 → 400")
     void updateWeightsInvalid() throws Exception {
-        when(categoryService.updateWeights(1L, 150, 25, 25, 25))
+        when(categoryService.updateWeights(1L, 150, 25, 25, 25, 15))
                 .thenThrow(new IllegalArgumentException("权重值必须在 0-100 之间"));
 
         mockMvc.perform(put("/api/categories/1/weights")

@@ -28,7 +28,8 @@ public class CategoryController {
                 body.getOrDefault("weight_sales", 25),
                 body.getOrDefault("weight_conversion", 25),
                 body.getOrDefault("weight_commission", 25),
-                body.getOrDefault("weight_competition", 25));
+                body.getOrDefault("weight_competition", 25),
+                body.getOrDefault("weight_quality", 15));
         return ApiResponse.ok(updated);
     }
 }
