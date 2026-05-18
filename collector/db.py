@@ -34,7 +34,9 @@ def get_connection():
 def upsert_product(conn, category_id: int, source_id: str, title: str,
                    price: float, commission_rate: float, cover_url: str,
                    source: str, shop_score=None, product_rating=None,
-                   return_rate=None) -> int:
+                   return_rate=None, shop_name=None, shop_id=None,
+                   brand_name=None, first_category=None,
+                   second_category=None, third_category=None) -> int:
     """插入或更新商品，返回 product id（不自动 commit，由调用方统一提交）"""
     with conn.cursor() as cur:
         cur.execute(
@@ -46,18 +48,26 @@ def upsert_product(conn, category_id: int, source_id: str, title: str,
             cur.execute(
                 """UPDATE product SET title=%s, price=%s, commission_rate=%s,
                    cover_url=%s, category_id=%s, shop_score=%s, product_rating=%s,
-                   return_rate=%s, updated_at=%s
+                   return_rate=%s, shop_name=%s, shop_id=%s, brand_name=%s,
+                   first_category=%s, second_category=%s, third_category=%s,
+                   updated_at=%s
                    WHERE id=%s""",
                 (title, price, commission_rate, cover_url, category_id,
-                 shop_score, product_rating, return_rate, datetime.now(), row["id"]),
+                 shop_score, product_rating, return_rate, shop_name, shop_id,
+                 brand_name, first_category, second_category, third_category,
+                 datetime.now(), row["id"]),
             )
             return row["id"]
         cur.execute(
             """INSERT INTO product (category_id, source_id, title, price,
-               commission_rate, cover_url, source, shop_score, product_rating, return_rate)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+               commission_rate, cover_url, source, shop_score, product_rating,
+               return_rate, shop_name, shop_id, brand_name,
+               first_category, second_category, third_category)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                       %s, %s, %s, %s, %s, %s)""",
             (category_id, source_id, title, price, commission_rate, cover_url, source,
-             shop_score, product_rating, return_rate),
+             shop_score, product_rating, return_rate, shop_name, shop_id,
+             brand_name, first_category, second_category, third_category),
         )
         return cur.lastrowid
 
@@ -146,3 +156,62 @@ def get_last_snapshot(conn, product_id: int):
             (product_id,),
         )
         return cur.fetchone()
+
+
+def insert_shop_metric(conn, product_id: int, search_popularity: int,
+                       search_popularity_index: int, click_index: int,
+                       conversion_index: int, category_trend_score: float,
+                       category_trend_direction: str,
+                       avg_commission_rate: float, total_creators: int,
+                       total_videos: int, total_lives: int,
+                       top_creators_json: str, category_trend_json: str,
+                       snapshot_time: datetime):
+    """插入抖店版搜索热度 & 品类趋势快照"""
+    with conn.cursor() as cur:
+        cur.execute(
+            """INSERT IGNORE INTO product_shop_metric
+               (product_id, search_popularity, search_popularity_index,
+                click_index, conversion_index, category_trend_score,
+                category_trend_direction, avg_commission_rate,
+                total_creators, total_videos, total_lives,
+                top_creators_json, category_trend_json, snapshot_time)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+            (product_id, search_popularity, search_popularity_index,
+             click_index, conversion_index, category_trend_score,
+             category_trend_direction, avg_commission_rate,
+             total_creators, total_videos, total_lives,
+             top_creators_json, category_trend_json, snapshot_time),
+        )
+
+
+def upsert_product_creator(conn, product_id: int, creator_id: str,
+                           creator_name: str, creator_avatar: str,
+                           follower_count: int, sales_count: int,
+                           gmv: float, video_count: int,
+                           live_count: int):
+    """插入或更新商品关联达人"""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT id FROM product_creator "
+            "WHERE product_id=%s AND creator_id=%s",
+            (product_id, creator_id),
+        )
+        row = cur.fetchone()
+        if row:
+            cur.execute(
+                """UPDATE product_creator SET creator_name=%s,
+                   creator_avatar=%s, follower_count=%s, sales_count=%s,
+                   gmv=%s, video_count=%s, live_count=%s, updated_at=%s
+                   WHERE id=%s""",
+                (creator_name, creator_avatar, follower_count, sales_count,
+                 gmv, video_count, live_count, datetime.now(), row["id"]),
+            )
+        else:
+            cur.execute(
+                """INSERT INTO product_creator
+                   (product_id, creator_id, creator_name, creator_avatar,
+                    follower_count, sales_count, gmv, video_count, live_count)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                (product_id, creator_id, creator_name, creator_avatar,
+                 follower_count, sales_count, gmv, video_count, live_count),
+            )

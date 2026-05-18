@@ -5,6 +5,15 @@
     </el-page-header>
 
     <template v-if="detail">
+      <!-- Action label banner -->
+      <el-alert v-if="detail.score?.actionLabel"
+        :title="actionBannerTitle"
+        :type="actionBannerType"
+        :description="actionBannerDesc"
+        show-icon
+        :closable="false"
+        style="margin-bottom: 20px" />
+
       <!-- 基本信息 + 评分 -->
       <el-row :gutter="20" style="margin-bottom: 20px">
         <el-col :span="16">
@@ -14,6 +23,9 @@
               <el-descriptions-item label="商品名称">{{ detail.product.title }}</el-descriptions-item>
               <el-descriptions-item label="价格">¥{{ detail.product.price }}</el-descriptions-item>
               <el-descriptions-item label="佣金比例">{{ detail.product.commissionRate }}%</el-descriptions-item>
+              <el-descriptions-item label="商家评分">{{ detail.product.shopScore ?? '-' }}</el-descriptions-item>
+              <el-descriptions-item label="商品评分">{{ detail.product.productRating ?? '-' }}</el-descriptions-item>
+              <el-descriptions-item label="退货率">{{ detail.product.returnRate != null ? detail.product.returnRate + '%' : '-' }}</el-descriptions-item>
               <el-descriptions-item label="来源">{{ detail.product.source }}</el-descriptions-item>
               <el-descriptions-item label="来源ID">{{ detail.product.sourceId }}</el-descriptions-item>
             </el-descriptions>
@@ -35,13 +47,44 @@
                 </el-tag>
               </div>
               <el-descriptions :column="1" style="margin-top: 12px" size="small" border>
-                <el-descriptions-item label="销量增速">{{ detail.score.scoreDetail?.salesScore ?? '-' }}</el-descriptions-item>
-                <el-descriptions-item label="转化率">{{ detail.score.scoreDetail?.conversionScore ?? '-' }}</el-descriptions-item>
-                <el-descriptions-item label="佣金">{{ detail.score.scoreDetail?.commissionScore ?? '-' }}</el-descriptions-item>
-                <el-descriptions-item label="竞争热度">{{ detail.score.scoreDetail?.competitionScore ?? '-' }}</el-descriptions-item>
+                <el-descriptions-item label="销量分">{{ parsedDetail.sales ?? '-' }}</el-descriptions-item>
+                <el-descriptions-item label="佣金分">{{ parsedDetail.commission ?? '-' }}</el-descriptions-item>
+                <el-descriptions-item label="竞争分">{{ parsedDetail.competition ?? '-' }}</el-descriptions-item>
+                <el-descriptions-item label="质量分">{{ parsedDetail.quality ?? '-' }}</el-descriptions-item>
               </el-descriptions>
             </div>
             <el-empty v-else description="暂无评分数据" />
+          </el-card>
+        </el-col>
+      </el-row>
+
+      <!-- Trend + Risk section -->
+      <el-row :gutter="20" style="margin-bottom: 20px" v-if="detail.score">
+        <el-col :span="12">
+          <el-card>
+            <template #header>趋势信号</template>
+            <div style="text-align: center; padding: 10px 0">
+              <el-tag :type="trendTagType" size="large" effect="dark">{{ trendLabel }}</el-tag>
+              <p style="margin-top: 10px; color: #909399; font-size: 13px">{{ trendDesc }}</p>
+            </div>
+          </el-card>
+        </el-col>
+        <el-col :span="12">
+          <el-card>
+            <template #header>风险评估</template>
+            <div style="padding: 10px 0">
+              <el-descriptions :column="2" border size="small">
+                <el-descriptions-item label="品质风险">
+                  <el-tag :type="riskTagType(parsedRiskDetail.quality)" size="small">{{ riskLabel(parsedRiskDetail.quality) }}</el-tag>
+                </el-descriptions-item>
+                <el-descriptions-item label="竞争风险">
+                  <el-tag :type="riskTagType(parsedRiskDetail.competition)" size="small">{{ riskLabel(parsedRiskDetail.competition) }}</el-tag>
+                </el-descriptions-item>
+                <el-descriptions-item label="综合风险" :span="2">
+                  <el-tag :type="riskTagType(detail.score.riskLevel)" size="small" effect="dark">{{ riskLabel(detail.score.riskLevel) }}</el-tag>
+                </el-descriptions-item>
+              </el-descriptions>
+            </div>
           </el-card>
         </el-col>
       </el-row>
@@ -89,8 +132,8 @@ const videos = ref([])
 const chartRef = ref(null)
 let chart = null
 
-const typeLabelMap = { hot: '爆品', rising: '预爆品', blueocean: '蓝海', low: '低分' }
-const typeTagMap = { hot: 'danger', rising: 'warning', blueocean: '', low: 'info' }
+const typeLabelMap = { hot: '爆品', rising: '预爆品', blueocean: '蓝海', watch: '观望', avoid: '避坑', low: '低分' }
+const typeTagMap = { hot: 'danger', rising: 'warning', blueocean: '', watch: 'info', avoid: 'danger', low: 'info' }
 
 const scoreColor = computed(() => {
   const s = detail.value?.score?.totalScore ?? 0
@@ -98,6 +141,69 @@ const scoreColor = computed(() => {
   if (s >= 60) return '#e6a23c'
   return '#409eff'
 })
+
+const parsedDetail = computed(() => {
+  const d = detail.value?.scoreDetail
+  if (!d) return {}
+  if (typeof d === 'string') {
+    try { return JSON.parse(d) } catch { return {} }
+  }
+  return d
+})
+
+const parsedRiskDetail = computed(() => {
+  const d = detail.value?.score?.riskDetail
+  if (!d) return {}
+  if (typeof d === 'string') {
+    try { return JSON.parse(d) } catch { return {} }
+  }
+  return d
+})
+
+const trendLabel = computed(() => {
+  const map = { accelerating: '↑↑ 起量中', sustained: '↑ 持续增长', peaking: '→ 增速见顶', declining: '↓ 衰退中', none: '- 数据不足' }
+  return map[detail.value?.score?.trendSignal] || '-'
+})
+
+const trendTagType = computed(() => {
+  const map = { accelerating: 'danger', sustained: 'success', peaking: 'warning', declining: 'info', none: 'info' }
+  return map[detail.value?.score?.trendSignal] || 'info'
+})
+
+const trendDesc = computed(() => {
+  const map = {
+    accelerating: '正在起飞，是跟进窗口期',
+    sustained: '稳定增长，可以跟进',
+    peaking: '还在涨但放缓，窗口在关闭',
+    declining: '进入衰退期，不建议跟进',
+    none: '需要更多历史数据来判断趋势'
+  }
+  return map[detail.value?.score?.trendSignal] || ''
+})
+
+const actionBannerTitle = computed(() => detail.value?.score?.actionLabel || '')
+const actionBannerType = computed(() => {
+  const map = { '立即跟进': 'error', '提前布局': 'warning', '可以测试': 'success', '观望': 'info', '别碰': 'error' }
+  return map[detail.value?.score?.actionLabel] || 'info'
+})
+const actionBannerDesc = computed(() => {
+  const map = {
+    '立即跟进': '趋势明确，建议尽快拍摄带货视频',
+    '提前布局': '有潜力，可以提前准备素材',
+    '可以测试': '低竞争机会，可以小范围测试',
+    '观望': '数据一般，继续观察',
+    '别碰': '存在风险，不建议跟进'
+  }
+  return map[detail.value?.score?.actionLabel] || ''
+})
+
+function riskTagType(level) {
+  return { red: 'danger', yellow: 'warning', green: 'success' }[level] || 'info'
+}
+
+function riskLabel(level) {
+  return { red: '高风险', yellow: '注意', green: '安全' }[level] || '未知'
+}
 
 async function loadData(id) {
   loading.value = true

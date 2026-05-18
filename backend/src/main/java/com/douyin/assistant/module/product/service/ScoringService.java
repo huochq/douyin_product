@@ -52,6 +52,22 @@ public class ScoringService {
         Map<Long, ProductMetric> metricMap = latestMetrics.stream()
                 .collect(Collectors.toMap(ProductMetric::getProductId, m -> m, (a, b) -> a));
 
+        // 14-day historical metrics for trend detection
+        LocalDateTime since = LocalDateTime.now().minusDays(14);
+        List<ProductMetric> historicalMetrics = metricMapper.selectMetricsByCategoryIdSince(cat.getId(), since);
+        Map<Long, List<ProductMetric>> metricsByProduct = historicalMetrics.stream()
+                .collect(Collectors.groupingBy(ProductMetric::getProductId));
+
+        // Category promoter distribution for competition risk
+        List<Double> promoterCounts = new ArrayList<>();
+        for (Product p : products) {
+            ProductMetric m = metricMap.get(p.getId());
+            promoterCounts.add(m != null && m.getPromoterCount() != null
+                    ? m.getPromoterCount().doubleValue() : 0.0);
+        }
+        Collections.sort(promoterCounts);
+        double categoryPromoterP80 = percentileValue(promoterCounts, 80);
+
         BigDecimal w1 = BigDecimal.valueOf(cat.getWeightSales());
         BigDecimal w2 = BigDecimal.valueOf(cat.getWeightConversion());
         BigDecimal w3 = BigDecimal.valueOf(cat.getWeightCommission());
@@ -62,7 +78,6 @@ public class ScoringService {
 
         BigDecimal nw1 = w1.divide(total, 4, RoundingMode.HALF_UP);
         BigDecimal nw2 = w2.divide(total, 4, RoundingMode.HALF_UP);
-        BigDecimal nw3 = w3.divide(total, 4, RoundingMode.HALF_UP);
         BigDecimal nw4 = w4.divide(total, 4, RoundingMode.HALF_UP);
         BigDecimal nw5 = w5.divide(total, 4, RoundingMode.HALF_UP);
 
@@ -93,7 +108,21 @@ public class ScoringService {
                     .add(BigDecimal.valueOf(competitionScore).multiply(nw4))
                     .add(BigDecimal.valueOf(qualityScore).multiply(nw5));
 
-            String type = classify(composite.intValue(), salesScore, competitionScore, p, m);
+            // P1: Trend detection
+            List<ProductMetric> productHistory = metricsByProduct.getOrDefault(p.getId(), Collections.emptyList());
+            String trendSignal = TrendAnalyzer.analyze(productHistory);
+
+            // P1: Risk assessment
+            String qualityRisk = RiskEvaluator.evaluateQuality(p);
+            String competitionRisk = RiskEvaluator.evaluateCompetition(m, categoryPromoterP80);
+            String riskLevel = RiskEvaluator.combineRisk(qualityRisk, competitionRisk);
+            String riskDetail = RiskEvaluator.buildRiskDetail(qualityRisk, competitionRisk);
+
+            // P1: Classify with risk awareness
+            String type = classify(composite.intValue(), salesScore, competitionScore, m, riskLevel);
+
+            // P1: Action label
+            String actionLabel = computeActionLabel(type, trendSignal, riskLevel);
 
             String detail = String.format(
                     "{\"sales\":%d,\"commission\":%d,\"competition\":%d,\"quality\":%d}",
@@ -105,6 +134,10 @@ public class ScoringService {
             score.setTotalScore(composite.setScale(2, RoundingMode.HALF_UP));
             score.setScoreDetail(detail);
             score.setProductType(type);
+            score.setTrendSignal(trendSignal);
+            score.setRiskLevel(riskLevel);
+            score.setRiskDetail(riskDetail);
+            score.setActionLabel(actionLabel);
             score.setCalculatedAt(LocalDateTime.now());
 
             scoreMapper.insert(score);
@@ -143,9 +176,8 @@ public class ScoringService {
     }
 
     private String classify(int composite, int salesScore, int competitionScore,
-                            Product p, ProductMetric m) {
-        if (p.getShopScore() != null && p.getShopScore().doubleValue() < 4.0) return "avoid";
-        if (p.getReturnRate() != null && p.getReturnRate().doubleValue() > 20) return "avoid";
+                            ProductMetric m, String riskLevel) {
+        if ("red".equals(riskLevel)) return "avoid";
 
         if (composite >= 80 && salesScore >= 70) return "hot";
         if (composite >= 60 && salesScore >= 50) return "rising";
@@ -154,6 +186,25 @@ public class ScoringService {
         }
         if (composite >= 30) return "watch";
         return "low";
+    }
+
+    private String computeActionLabel(String type, String trendSignal, String riskLevel) {
+        if ("red".equals(riskLevel)) return "别碰";
+
+        return switch (type) {
+            case "hot" -> TrendAnalyzer.ACCELERATING.equals(trendSignal) ? "立即跟进" : "提前布局";
+            case "rising" -> TrendAnalyzer.ACCELERATING.equals(trendSignal) ? "立即跟进" : "提前布局";
+            case "blueocean" -> "可以测试";
+            case "watch" -> "观望";
+            case "avoid" -> "别碰";
+            default -> "观望";
+        };
+    }
+
+    private double percentileValue(List<Double> sortedValues, int percentile) {
+        if (sortedValues.isEmpty()) return 0;
+        int index = (int) Math.ceil(percentile / 100.0 * sortedValues.size()) - 1;
+        return sortedValues.get(Math.max(0, Math.min(index, sortedValues.size() - 1)));
     }
 
     private void cleanOldScores() {

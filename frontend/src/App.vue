@@ -21,6 +21,14 @@
           <el-icon><Compass /></el-icon>
           <span>蓝海监控</span>
         </el-menu-item>
+        <el-menu-item index="/watch">
+          <el-icon><View /></el-icon>
+          <span>观望池</span>
+        </el-menu-item>
+        <el-menu-item index="/avoid">
+          <el-icon><WarningFilled /></el-icon>
+          <span>避坑清单</span>
+        </el-menu-item>
         <el-menu-item index="/settings">
           <el-icon><Setting /></el-icon>
           <span>品类配置</span>
@@ -38,7 +46,7 @@
 </template>
 
 <script setup>
-import { DataAnalysis, TrendCharts, TopRight, Compass, Setting, List } from '@element-plus/icons-vue'
+import { DataAnalysis, TrendCharts, TopRight, Compass, Setting, List, View, WarningFilled } from '@element-plus/icons-vue'
 </script>
 
 <style>

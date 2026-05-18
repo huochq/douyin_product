@@ -11,6 +11,8 @@ http.interceptors.response.use(
 export const getHotProducts = (params) => http.get('/products/hot', { params })
 export const getRisingProducts = (params) => http.get('/products/rising', { params })
 export const getBlueoceanProducts = (params) => http.get('/products/blueocean', { params })
+export const getWatchProducts = (params) => http.get('/products/watch', { params })
+export const getAvoidProducts = (params) => http.get('/products/avoid', { params })
 export const getProductDetail = (id) => http.get(`/products/${id}`)
 export const getProductVideos = (id) => http.get(`/products/${id}/videos`)
 export const getProductMetrics = (id) => http.get(`/products/${id}/metrics`)

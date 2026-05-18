@@ -33,6 +33,12 @@ public class DashboardController {
                 new LambdaQueryWrapper<ProductScore>().eq(ProductScore::getProductType, "rising")));
         data.put("blueoceanCount", scoreMapper.selectCount(
                 new LambdaQueryWrapper<ProductScore>().eq(ProductScore::getProductType, "blueocean")));
+        data.put("watchCount", scoreMapper.selectCount(
+                new LambdaQueryWrapper<ProductScore>().eq(ProductScore::getProductType, "watch")));
+        data.put("avoidCount", scoreMapper.selectCount(
+                new LambdaQueryWrapper<ProductScore>().eq(ProductScore::getProductType, "avoid")));
+        data.put("followNowCount", scoreMapper.selectCount(
+                new LambdaQueryWrapper<ProductScore>().eq(ProductScore::getActionLabel, "立即跟进")));
 
         List<CollectTask> recentTasks = taskMapper.selectList(
                 new LambdaQueryWrapper<CollectTask>().orderByDesc(CollectTask::getStartedAt).last("LIMIT 1"));

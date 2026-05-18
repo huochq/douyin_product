@@ -82,10 +82,15 @@ CREATE TABLE IF NOT EXISTS product_score (
     total_score DECIMAL(5,2) NOT NULL COMMENT '综合评分(0-100)',
     score_detail JSON COMMENT '各维度得分明细',
     product_type ENUM('hot','rising','blueocean','watch','avoid','low') NOT NULL,
+    trend_signal VARCHAR(15) DEFAULT 'none' COMMENT '趋势信号: accelerating/sustained/peaking/declining/none',
+    risk_level VARCHAR(10) DEFAULT 'green' COMMENT '风险等级: red/yellow/green',
+    risk_detail JSON COMMENT '品质和竞争风险详情',
+    action_label VARCHAR(20) COMMENT '行动建议: 立即跟进/提前布局/可以测试/观望/别碰',
     calculated_at DATETIME NOT NULL,
     UNIQUE INDEX uk_product_calculated (product_id, calculated_at),
     INDEX idx_type_score (product_type, total_score DESC),
-    INDEX idx_calculated (calculated_at)
+    INDEX idx_calculated (calculated_at),
+    INDEX idx_action_label (action_label)
 ) ENGINE=InnoDB COMMENT='选品评分表';
 
 -- 采集任务日志表

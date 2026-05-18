@@ -7,11 +7,20 @@
     <div v-for="cat in groupedByCategory" :key="cat.name" style="margin-bottom: 24px">
       <h3>{{ cat.name }}</h3>
       <el-table :data="cat.items" stripe>
-        <el-table-column prop="product.title" label="商品名称" />
-        <el-table-column prop="product.price" label="价格" width="100" />
-        <el-table-column prop="score.totalScore" label="综合评分" width="100" sortable />
-        <el-table-column prop="score.scoreDetail" label="竞争热度" width="200">
-          <template #default="{ row }">{{ row.score?.scoreDetail }}</template>
+        <el-table-column prop="product.title" label="商品名称" min-width="200" show-overflow-tooltip />
+        <el-table-column prop="product.price" label="价格" width="90" />
+        <el-table-column prop="score.totalScore" label="综合分" width="90" sortable />
+        <el-table-column label="行动建议" width="110" align="center">
+          <template #default="{ row }">
+            <el-tag size="small">可以测试</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="风险" width="80" align="center">
+          <template #default="{ row }">
+            <span v-if="row.score?.riskLevel === 'red'" style="color: #F56C6C; font-weight: bold">● 高</span>
+            <span v-else-if="row.score?.riskLevel === 'yellow'" style="color: #E6A23C">● 中</span>
+            <span v-else style="color: #67C23A">● 低</span>
+          </template>
         </el-table-column>
         <el-table-column label="操作" width="100">
           <template #default="{ row }">

@@ -8,8 +8,8 @@ spiders:
     cron: "10 * * * *"
     credentials_in_env: true
   juliang_shop:
-    enabled: false
-    cron: "0 * * * *"
+    enabled: true
+    cron: "20 * * * *"
     credentials_in_env: true
   douyin_public:
     enabled: false

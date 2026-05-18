@@ -1,19 +1,57 @@
 <template>
   <div>
-    <el-row :gutter="20" style="margin-bottom: 20px">
-      <el-col :span="8">
-        <el-card shadow="hover">
-          <el-statistic title="爆品总数" :value="dashboard.summary.hotCount || 0" />
+    <!-- Row 1: Type counts -->
+    <el-row :gutter="16" style="margin-bottom: 16px">
+      <el-col :span="4">
+        <el-card shadow="hover" body-style="text-align: center">
+          <el-statistic title="爆品" :value="dashboard.summary.hotCount || 0">
+            <template #suffix>
+              <router-link to="/hot" style="font-size: 12px">查看</router-link>
+            </template>
+          </el-statistic>
         </el-card>
       </el-col>
-      <el-col :span="8">
-        <el-card shadow="hover">
-          <el-statistic title="预爆品总数" :value="dashboard.summary.risingCount || 0" />
+      <el-col :span="4">
+        <el-card shadow="hover" body-style="text-align: center">
+          <el-statistic title="预爆品" :value="dashboard.summary.risingCount || 0">
+            <template #suffix>
+              <router-link to="/rising" style="font-size: 12px">查看</router-link>
+            </template>
+          </el-statistic>
         </el-card>
       </el-col>
-      <el-col :span="8">
-        <el-card shadow="hover">
-          <el-statistic title="蓝海商品总数" :value="dashboard.summary.blueoceanCount || 0" />
+      <el-col :span="4">
+        <el-card shadow="hover" body-style="text-align: center">
+          <el-statistic title="蓝海" :value="dashboard.summary.blueoceanCount || 0">
+            <template #suffix>
+              <router-link to="/blueocean" style="font-size: 12px">查看</router-link>
+            </template>
+          </el-statistic>
+        </el-card>
+      </el-col>
+      <el-col :span="4">
+        <el-card shadow="hover" body-style="text-align: center">
+          <el-statistic title="观望" :value="dashboard.summary.watchCount || 0">
+            <template #suffix>
+              <router-link to="/watch" style="font-size: 12px">查看</router-link>
+            </template>
+          </el-statistic>
+        </el-card>
+      </el-col>
+      <el-col :span="4">
+        <el-card shadow="hover" body-style="text-align: center">
+          <el-statistic title="避坑" :value="dashboard.summary.avoidCount || 0">
+            <template #suffix>
+              <router-link to="/avoid" style="font-size: 12px">查看</router-link>
+            </template>
+          </el-statistic>
+        </el-card>
+      </el-col>
+      <el-col :span="4">
+        <el-card shadow="hover" body-style="text-align: center">
+          <el-statistic title="需立即跟进" :value="dashboard.summary.followNowCount || 0">
+            <template #prefix><span style="color: #F56C6C">!</span></template>
+          </el-statistic>
         </el-card>
       </el-col>
     </el-row>
@@ -53,24 +91,36 @@ function renderChart() {
   if (!chart) {
     chart = echarts.init(chartRef.value)
   }
-  const hotData = []
-  const risingData = []
-  const times = [...new Set(dashboard.trend.map(s => s.calculatedAt?.slice(11, 16)))]
 
+  const typeData = {}
   dashboard.trend.forEach(s => {
-    if (s.productType === 'hot') hotData.push(s.totalScore)
-    if (s.productType === 'rising') risingData.push(s.totalScore)
+    const time = s.calculatedAt?.slice(11, 16)
+    if (!typeData[time]) typeData[time] = {}
+    if (!typeData[time][s.productType]) typeData[time][s.productType] = []
+    typeData[time][s.productType].push(s.totalScore)
   })
+
+  const times = Object.keys(typeData).sort()
+  const types = ['hot', 'rising', 'blueocean']
+  const typeNames = { hot: '爆品', rising: '预爆品', blueocean: '蓝海' }
+  const typeColors = { hot: '#F56C6C', rising: '#E6A23C', blueocean: '#409EFF' }
 
   chart.setOption({
     tooltip: { trigger: 'axis' },
-    legend: { data: ['爆品', '预爆品'] },
+    legend: { data: Object.values(typeNames) },
     xAxis: { type: 'category', data: times },
     yAxis: { type: 'value' },
-    series: [
-      { name: '爆品', type: 'line', data: hotData, smooth: true },
-      { name: '预爆品', type: 'line', data: risingData, smooth: true },
-    ]
+    series: types.map(t => ({
+      name: typeNames[t],
+      type: 'line',
+      data: times.map(time => {
+        const vals = typeData[time]?.[t]
+        return vals ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 100) / 100 : null
+      }),
+      smooth: true,
+      itemStyle: { color: typeColors[t] },
+      connectNulls: true,
+    }))
   })
 }
 

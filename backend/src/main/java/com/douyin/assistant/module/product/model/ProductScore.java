@@ -15,5 +15,9 @@ public class ProductScore {
     private BigDecimal totalScore;
     private String scoreDetail;
     private String productType;
+    private String trendSignal;
+    private String riskLevel;
+    private String riskDetail;
+    private String actionLabel;
     private LocalDateTime calculatedAt;
 }
