@@ -34,6 +34,12 @@ CREATE TABLE IF NOT EXISTS product (
     product_rating DECIMAL(2,1) COMMENT '商品评分(0-5)',
     return_rate DECIMAL(5,2) COMMENT '退货率%',
     source ENUM('juliang','juliang_shop','douyin','yuantuitui','chanmama','api') NOT NULL,
+    shop_name VARCHAR(100) DEFAULT '' COMMENT '店铺名称',
+    shop_id VARCHAR(64) DEFAULT '' COMMENT '店铺ID',
+    brand_name VARCHAR(100) DEFAULT '' COMMENT '品牌名称',
+    first_category VARCHAR(50) DEFAULT '' COMMENT '一级品类',
+    second_category VARCHAR(50) DEFAULT '' COMMENT '二级品类',
+    third_category VARCHAR(50) DEFAULT '' COMMENT '三级品类',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_category (category_id),
@@ -108,6 +114,90 @@ CREATE TABLE IF NOT EXISTS collect_task (
     INDEX idx_status (status),
     INDEX idx_started (started_at DESC)
 ) ENGINE=InnoDB COMMENT='采集任务日志表';
+
+-- P3: 抖店版商品搜索热度与品类趋势快照
+CREATE TABLE IF NOT EXISTS product_shop_metric (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    product_id BIGINT NOT NULL,
+    search_popularity INT DEFAULT 0 COMMENT '搜索热度',
+    search_popularity_index INT DEFAULT 0 COMMENT '搜索热度指数(0-100)',
+    click_index INT DEFAULT 0 COMMENT '点击指数',
+    conversion_index INT DEFAULT 0 COMMENT '转化指数',
+    category_trend_score DECIMAL(5,2) DEFAULT 0 COMMENT '品类趋势分数',
+    category_trend_direction VARCHAR(20) DEFAULT '' COMMENT '品类趋势方向',
+    avg_commission_rate DECIMAL(5,2) DEFAULT 0 COMMENT '品类平均佣金率',
+    total_creators INT DEFAULT 0 COMMENT '关联达人总数',
+    total_videos INT DEFAULT 0 COMMENT '关联视频总数',
+    total_lives INT DEFAULT 0 COMMENT '关联直播总数',
+    top_creators_json JSON COMMENT 'Top推广达人排行',
+    category_trend_json JSON COMMENT '品类趋势数据',
+    snapshot_time DATETIME NOT NULL COMMENT '快照时间',
+    UNIQUE INDEX uk_product_snapshot (product_id, snapshot_time),
+    INDEX idx_snapshot_time (snapshot_time),
+    INDEX idx_search_popularity (search_popularity_index DESC)
+) ENGINE=InnoDB COMMENT='抖店版商品搜索热度与品类趋势快照';
+
+-- P3: 商品关联达人排行表
+CREATE TABLE IF NOT EXISTS product_creator (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    product_id BIGINT NOT NULL,
+    creator_id VARCHAR(64) NOT NULL,
+    creator_name VARCHAR(100),
+    creator_avatar VARCHAR(500),
+    follower_count INT DEFAULT 0,
+    sales_count INT DEFAULT 0,
+    gmv DECIMAL(12,2) DEFAULT 0,
+    video_count INT DEFAULT 0,
+    live_count INT DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE INDEX uk_product_creator (product_id, creator_id),
+    INDEX idx_product (product_id),
+    INDEX idx_gmv (gmv DESC)
+) ENGINE=InnoDB COMMENT='商品关联达人排行表';
+
+-- P4: 竞品达人表
+CREATE TABLE IF NOT EXISTS competitor (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    douyin_id VARCHAR(64) NOT NULL UNIQUE COMMENT '竞品抖音号',
+    nickname VARCHAR(100),
+    avatar VARCHAR(500),
+    follower_count INT DEFAULT 0,
+    note VARCHAR(500) DEFAULT '',
+    is_active TINYINT DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB COMMENT='竞品达人表';
+
+-- P4: 竞品橱窗商品表
+CREATE TABLE IF NOT EXISTS competitor_product (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    competitor_id BIGINT NOT NULL,
+    source_id VARCHAR(64) NOT NULL,
+    title VARCHAR(500) NOT NULL,
+    price DECIMAL(10,2),
+    commission_rate DECIMAL(5,2),
+    cover_url VARCHAR(1000),
+    first_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    last_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE INDEX uk_competitor_product (competitor_id, source_id),
+    INDEX idx_competitor (competitor_id)
+) ENGINE=InnoDB COMMENT='竞品橱窗商品表';
+
+-- P4: 竞品视频表
+CREATE TABLE IF NOT EXISTS competitor_video (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    competitor_id BIGINT NOT NULL,
+    video_id VARCHAR(64) NOT NULL,
+    title VARCHAR(500),
+    likes INT DEFAULT 0,
+    comments INT DEFAULT 0,
+    shares INT DEFAULT 0,
+    published_at DATETIME,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE INDEX uk_competitor_video (competitor_id, video_id),
+    INDEX idx_competitor (competitor_id)
+) ENGINE=InnoDB COMMENT='竞品视频表';
 
 -- 默认品类数据
 INSERT INTO category (name, code, weight_sales, weight_conversion, weight_commission, weight_competition, weight_quality) VALUES
