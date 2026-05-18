@@ -14,7 +14,7 @@ public class ScoringScheduler {
 
     private final ScoringService scoringService;
 
-    @Scheduled(cron = "0 10 */2 * * ?")
+    @Scheduled(cron = "0 30 */6 * * ?")
     public void scheduledScoring() {
         log.info("Scheduled scoring calculation triggered");
         scoringService.calculateAll();

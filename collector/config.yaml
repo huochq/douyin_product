@@ -1,15 +1,15 @@
 spiders:
   juliang:
     enabled: true
-    cron: "0 * * * *"
+    cron: "0 */6 * * *"
     credentials_in_env: true
   juliang_detail:
     enabled: true
-    cron: "10 * * * *"
+    cron: "10 */6 * * *"
     credentials_in_env: true
   juliang_shop:
     enabled: true
-    cron: "20 * * * *"
+    cron: "20 */6 * * *"
     credentials_in_env: true
   douyin_public:
     enabled: false
