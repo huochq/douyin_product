@@ -5,6 +5,7 @@ import com.douyin.assistant.module.product.mapper.ProductScoreMapper;
 import com.douyin.assistant.module.product.mapper.CollectTaskMapper;
 import com.douyin.assistant.module.product.model.ProductScore;
 import com.douyin.assistant.module.product.model.CollectTask;
+import com.douyin.assistant.module.product.service.ScoringService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
@@ -22,6 +23,7 @@ public class DashboardController {
 
     private final ProductScoreMapper scoreMapper;
     private final CollectTaskMapper taskMapper;
+    private final ScoringService scoringService;
 
     @GetMapping("/summary")
     @Cacheable(value = "dpa", key = "'dashboard:summary'")
@@ -58,5 +60,11 @@ public class DashboardController {
                 new LambdaQueryWrapper<ProductScore>()
                         .ge(ProductScore::getCalculatedAt, since)
                         .orderByAsc(ProductScore::getCalculatedAt)));
+    }
+
+    @PostMapping("/recalculate")
+    public ApiResponse<String> recalculate() {
+        scoringService.calculateAll();
+        return ApiResponse.ok("评分计算完成");
     }
 }
