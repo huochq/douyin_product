@@ -24,11 +24,19 @@ public class TrendAnalyzer {
         for (int i = 1; i < sorted.size(); i++) {
             double prev = sorted.get(i - 1).getSalesCount() != null ? sorted.get(i - 1).getSalesCount() : 0;
             double curr = sorted.get(i).getSalesCount() != null ? sorted.get(i).getSalesCount() : 0;
+
+            double rawGrowth;
             if (prev <= 0) {
-                growthRates.add(curr > 0 ? 1.0 : 0.0);
+                rawGrowth = curr > 0 ? 1.0 : 0.0;
             } else {
-                growthRates.add((curr - prev) / prev);
+                rawGrowth = (curr - prev) / prev;
             }
+
+            // Normalize to daily rate
+            long daysBetween = java.time.temporal.ChronoUnit.DAYS.between(
+                    sorted.get(i - 1).getSnapshotTime(), sorted.get(i).getSnapshotTime());
+            if (daysBetween <= 0) daysBetween = 1;
+            growthRates.add(rawGrowth / daysBetween);
         }
 
         if (growthRates.isEmpty()) return NONE;

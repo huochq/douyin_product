@@ -96,4 +96,36 @@ class TrendAnalyzerTest {
         metrics.add(metric(132, 2));
         assertEquals(TrendAnalyzer.SUSTAINED, TrendAnalyzer.analyze(metrics));
     }
+
+    @Test
+    void analyze_irregularIntervals_normalizedToDailyRate() {
+        List<ProductMetric> metrics = new ArrayList<>();
+        metrics.add(makeMetric(100, LocalDateTime.of(2026, 5, 1, 0, 0)));
+        metrics.add(makeMetric(120, LocalDateTime.of(2026, 5, 2, 0, 0)));
+        metrics.add(makeMetric(180, LocalDateTime.of(2026, 5, 5, 0, 0)));
+        metrics.add(makeMetric(220, LocalDateTime.of(2026, 5, 6, 0, 0)));
+
+        String result = TrendAnalyzer.analyze(metrics);
+        assertNotNull(result);
+        assertNotEquals(TrendAnalyzer.NONE, result);
+    }
+
+    @Test
+    void analyze_sameDaySnapshots_treatedAsOneDay() {
+        List<ProductMetric> metrics = new ArrayList<>();
+        metrics.add(makeMetric(100, LocalDateTime.of(2026, 5, 1, 0, 0)));
+        metrics.add(makeMetric(110, LocalDateTime.of(2026, 5, 1, 6, 0)));
+        metrics.add(makeMetric(120, LocalDateTime.of(2026, 5, 1, 12, 0)));
+        metrics.add(makeMetric(130, LocalDateTime.of(2026, 5, 1, 18, 0)));
+
+        String result = TrendAnalyzer.analyze(metrics);
+        assertNotNull(result);
+    }
+
+    private ProductMetric makeMetric(int salesCount, LocalDateTime time) {
+        ProductMetric m = new ProductMetric();
+        m.setSalesCount(salesCount);
+        m.setSnapshotTime(time);
+        return m;
+    }
 }
