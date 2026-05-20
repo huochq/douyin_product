@@ -18,7 +18,9 @@ public class RiskEvaluator {
 
     public static String evaluateCompetition(ProductMetric m, double categoryPromoterP80) {
         if (m == null || m.getPromoterCount() == null) return GREEN;
-        if (m.getPromoterCount().doubleValue() > categoryPromoterP80) return YELLOW;
+        double count = m.getPromoterCount().doubleValue();
+        if (count > categoryPromoterP80 * 2) return RED;
+        if (count > categoryPromoterP80) return YELLOW;
         return GREEN;
     }
 

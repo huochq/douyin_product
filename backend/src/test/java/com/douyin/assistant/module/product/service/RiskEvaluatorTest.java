@@ -86,4 +86,25 @@ class RiskEvaluatorTest {
         assertEquals("{\"quality\":\"red\",\"competition\":\"yellow\"}",
                 RiskEvaluator.buildRiskDetail("red", "yellow"));
     }
+
+    @Test
+    void evaluateCompetition_promoterTwiceP80_returnsRed() {
+        ProductMetric m = new ProductMetric();
+        m.setPromoterCount(201);
+        assertEquals(RiskEvaluator.RED, RiskEvaluator.evaluateCompetition(m, 100));
+    }
+
+    @Test
+    void evaluateCompetition_promoterAboveP80_returnsYellow() {
+        ProductMetric m = new ProductMetric();
+        m.setPromoterCount(150);
+        assertEquals(RiskEvaluator.YELLOW, RiskEvaluator.evaluateCompetition(m, 100));
+    }
+
+    @Test
+    void evaluateCompetition_promoterBelowP80_returnsGreen() {
+        ProductMetric m = new ProductMetric();
+        m.setPromoterCount(50);
+        assertEquals(RiskEvaluator.GREEN, RiskEvaluator.evaluateCompetition(m, 100));
+    }
 }
