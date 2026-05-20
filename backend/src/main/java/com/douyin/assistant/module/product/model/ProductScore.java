@@ -21,5 +21,9 @@ public class ProductScore {
     private String actionLabel;
     private Integer recommendIndex;
     private String matchLabel;
+    private String recommendLevel;
+    private String portfolioRole;
+    private String timingSignal;
+    private String actionBrief;
     private LocalDateTime calculatedAt;
 }
