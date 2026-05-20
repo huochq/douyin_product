@@ -205,3 +205,63 @@ INSERT INTO category (name, code, weight_sales, weight_conversion, weight_commis
 ('家居', 'home', 40, 25, 20, 15, 15),
 ('健康', 'health', 40, 25, 20, 15, 15),
 ('服饰', 'clothing', 40, 25, 20, 15, 15);
+
+-- 达人画像配置表
+CREATE TABLE IF NOT EXISTS creator_profile (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL COMMENT '达人名称',
+    audience_female_ratio DECIMAL(5,4) DEFAULT 0.87 COMMENT '女性粉丝占比',
+    avg_order_price DECIMAL(10,2) DEFAULT 77.00 COMMENT '平均客单价',
+    clothing_preference DECIMAL(5,4) DEFAULT 0.39 COMMENT '服装品类偏好占比',
+    price_range_ideal_min DECIMAL(10,2) DEFAULT 30.00 COMMENT '理想价格带下限',
+    price_range_ideal_max DECIMAL(10,2) DEFAULT 150.00 COMMENT '理想价格带上限',
+    price_range_acceptable_min DECIMAL(10,2) DEFAULT 20.00 COMMENT '可接受价格带下限',
+    price_range_acceptable_max DECIMAL(10,2) DEFAULT 200.00 COMMENT '可接受价格带上限',
+    commission_range_ideal_min DECIMAL(5,2) DEFAULT 20.00 COMMENT '理想佣金率下限',
+    commission_range_ideal_max DECIMAL(5,2) DEFAULT 40.00 COMMENT '理想佣金率上限',
+    active TINYINT DEFAULT 1 COMMENT '是否启用',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB COMMENT='达人画像配置';
+
+INSERT INTO creator_profile (name, audience_female_ratio, avg_order_price, clothing_preference) VALUES
+('小猴哈哈', 0.87, 77.00, 0.39);
+
+-- 内容策略规则配置表
+CREATE TABLE IF NOT EXISTS content_strategy_rule (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    category_keywords JSON NOT NULL COMMENT '匹配关键词列表',
+    content_type VARCHAR(50) NOT NULL COMMENT '推荐内容类型',
+    content_angle VARCHAR(200) NOT NULL COMMENT '推荐内容角度',
+    target_audience VARCHAR(200) NOT NULL COMMENT '目标人群描述',
+    visual_score INT DEFAULT 50 COMMENT '视觉表现力基准分(0-100)',
+    difficulty_score INT DEFAULT 50 COMMENT '拍摄难度评分(越高越容易, 0-100)',
+    priority INT DEFAULT 0 COMMENT '优先级',
+    active TINYINT DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB COMMENT='内容策略规则配置';
+
+INSERT INTO content_strategy_rule (category_keywords, content_type, content_angle, target_audience, visual_score, difficulty_score, priority) VALUES
+('["矫正","护腰","坐垫","矫姿带"]', '测评对比', '办公室场景实测，坐8小时腰不酸', '25-35岁久坐办公女性', 90, 80, 10),
+('["美容","护肤","祛痘","美肤","面膜"]', '种草+教程', '28天实测记录，素颜前后对比', '20-35岁护肤需求女性', 85, 70, 10),
+('["脱毛","美瞳","染发"]', '开箱+对比', '左右对比/使用前后效果展示', '18-30岁爱美女性', 90, 85, 10),
+('["体重秤","充电器","数据线","耳机"]', '开箱测评', '精准度测试/实测对比', '18-35岁年轻用户', 60, 90, 5),
+('["内衣","银饰","项链","手链"]', '种草展示', '穿搭展示/上身效果', '20-35岁时尚女性', 70, 75, 5),
+('["减脂","足贴","健康","按摩"]', '教程+测评', '使用方法演示+效果记录', '25-40岁健康关注者', 70, 70, 5),
+('["美妆","口红","眼影","粉底"]', '教程+种草', '妆前妆后对比/上脸实测', '18-30岁美妆爱好者', 85, 60, 8);
+
+-- product_score 新增决策卡字段
+ALTER TABLE product_score
+    ADD COLUMN IF NOT EXISTS recommend_level CHAR(1) DEFAULT 'C' COMMENT '推荐等级: A/B/C/D' AFTER match_label,
+    ADD COLUMN IF NOT EXISTS portfolio_role VARCHAR(20) DEFAULT '' COMMENT '货盘角色' AFTER recommend_level,
+    ADD COLUMN IF NOT EXISTS timing_signal VARCHAR(20) DEFAULT 'stable' COMMENT '时机信号' AFTER portfolio_role,
+    ADD COLUMN IF NOT EXISTS action_brief JSON COMMENT '选品决策卡详情' AFTER timing_signal;
+
+-- 更新品类权重（含义变更为运营维度）
+UPDATE category SET
+    weight_sales = 25,
+    weight_conversion = 25,
+    weight_commission = 20,
+    weight_competition = 15,
+    weight_quality = 15
+WHERE 1=1;
