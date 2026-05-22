@@ -47,10 +47,11 @@
                 </el-tag>
               </div>
               <el-descriptions :column="1" style="margin-top: 12px" size="small" border>
-                <el-descriptions-item label="销量分">{{ parsedDetail.sales ?? '-' }}</el-descriptions-item>
-                <el-descriptions-item label="佣金分">{{ parsedDetail.commission ?? '-' }}</el-descriptions-item>
-                <el-descriptions-item label="竞争分">{{ parsedDetail.competition ?? '-' }}</el-descriptions-item>
-                <el-descriptions-item label="质量分">{{ parsedDetail.quality ?? '-' }}</el-descriptions-item>
+                <el-descriptions-item label="市场热度">{{ parsedDetail.marketHeat ?? '-' }}</el-descriptions-item>
+                <el-descriptions-item label="利润空间">{{ parsedDetail.profitPotential ?? '-' }}</el-descriptions-item>
+                <el-descriptions-item label="竞争态势">{{ parsedDetail.competitivePosition ?? '-' }}</el-descriptions-item>
+                <el-descriptions-item label="内容适配">{{ parsedDetail.contentFit ?? '-' }}</el-descriptions-item>
+                <el-descriptions-item label="人群匹配">{{ parsedDetail.audienceMatch ?? '-' }}</el-descriptions-item>
               </el-descriptions>
             </div>
             <el-empty v-else description="暂无评分数据" />
@@ -84,6 +85,75 @@
                   <el-tag :type="riskTagType(detail.score.riskLevel)" size="small" effect="dark">{{ riskLabel(detail.score.riskLevel) }}</el-tag>
                 </el-descriptions-item>
               </el-descriptions>
+            </div>
+          </el-card>
+        </el-col>
+      </el-row>
+
+      <!-- Decision Card -->
+      <el-row :gutter="20" style="margin-bottom: 20px" v-if="detail.score">
+        <el-col :span="8">
+          <el-card>
+            <template #header>推荐等级</template>
+            <div style="text-align: center; padding: 10px 0">
+              <div :style="{ fontSize: '48px', fontWeight: 'bold', color: levelColor }">
+                {{ detail.score.recommendLevel || 'C' }}
+              </div>
+              <div style="margin-top: 8px; color: #909399; font-size: 13px">
+                {{ levelDesc }}
+              </div>
+              <el-tag v-if="detail.score.portfolioRole" style="margin-top: 10px" effect="dark" :type="portfolioTagType">
+                {{ detail.score.portfolioRole }}
+              </el-tag>
+            </div>
+          </el-card>
+        </el-col>
+        <el-col :span="8">
+          <el-card>
+            <template #header>时机判断</template>
+            <div style="text-align: center; padding: 10px 0">
+              <el-tag :type="timingTagType" size="large" effect="dark">{{ timingLabel }}</el-tag>
+              <p style="margin-top: 10px; color: #606266; font-size: 13px">{{ parsedBrief.timingNote }}</p>
+            </div>
+          </el-card>
+        </el-col>
+        <el-col :span="8">
+          <el-card>
+            <template #header>内容策略</template>
+            <div style="padding: 10px 0">
+              <el-descriptions :column="1" size="small" border>
+                <el-descriptions-item label="内容类型">{{ parsedBrief.contentStrategy || '-' }}</el-descriptions-item>
+                <el-descriptions-item label="推荐角度">{{ parsedBrief.contentAngle || '-' }}</el-descriptions-item>
+                <el-descriptions-item label="目标人群">{{ parsedBrief.targetAudience || '-' }}</el-descriptions-item>
+              </el-descriptions>
+            </div>
+          </el-card>
+        </el-col>
+      </el-row>
+
+      <!-- Action Brief Notes -->
+      <el-row :gutter="20" style="margin-bottom: 20px" v-if="detail.score && parsedBrief.riskNote">
+        <el-col :span="12">
+          <el-card shadow="never">
+            <div style="color: #606266; font-size: 13px">
+              <strong>风险提示：</strong>{{ parsedBrief.riskNote }}
+            </div>
+          </el-card>
+        </el-col>
+        <el-col :span="12">
+          <el-card shadow="never">
+            <div style="color: #606266; font-size: 13px">
+              <strong>竞争分析：</strong>{{ parsedBrief.competitiveNote }}
+            </div>
+          </el-card>
+        </el-col>
+      </el-row>
+
+      <el-row style="margin-bottom: 20px" v-if="detail.score && parsedBrief.testSuggestion">
+        <el-col :span="24">
+          <el-card shadow="never">
+            <div style="color: #606266; font-size: 13px">
+              <strong>测试建议：</strong>{{ parsedBrief.testSuggestion }}
             </div>
           </el-card>
         </el-col>
@@ -158,6 +228,40 @@ const parsedRiskDetail = computed(() => {
     try { return JSON.parse(d) } catch { return {} }
   }
   return d
+})
+
+const parsedBrief = computed(() => {
+  const b = detail.value?.score?.actionBrief
+  if (!b) return {}
+  if (typeof b === 'string') {
+    try { return JSON.parse(b) } catch { return {} }
+  }
+  return b
+})
+
+const levelColor = computed(() => {
+  const map = { A: '#67C23A', B: '#409EFF', C: '#E6A23C', D: '#909399' }
+  return map[detail.value?.score?.recommendLevel] || '#909399'
+})
+
+const levelDesc = computed(() => {
+  const map = { A: '强烈推荐，马上行动', B: '推荐，值得测试', C: '观察，等信号再加码', D: '不推荐' }
+  return map[detail.value?.score?.recommendLevel] || ''
+})
+
+const portfolioTagType = computed(() => {
+  const map = { '利润款': 'warning', '引流款': 'success', '测试款': '', '品牌款': 'danger' }
+  return map[detail.value?.score?.portfolioRole] || 'info'
+})
+
+const timingLabel = computed(() => {
+  const map = { window_open: '窗口打开', window_closing: '窗口关闭中', stable: '稳定', late: '错过窗口' }
+  return map[detail.value?.score?.timingSignal] || '稳定'
+})
+
+const timingTagType = computed(() => {
+  const map = { window_open: 'success', window_closing: 'warning', stable: '', late: 'info' }
+  return map[detail.value?.score?.timingSignal] || 'info'
 })
 
 const trendLabel = computed(() => {
