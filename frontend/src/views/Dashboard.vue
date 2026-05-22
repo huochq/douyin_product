@@ -49,17 +49,42 @@
       </el-col>
       <el-col :span="4">
         <el-card shadow="hover" body-style="text-align: center">
-          <el-statistic title="需立即跟进" :value="dashboard.summary.followNowCount || 0">
-            <template #prefix><span style="color: #F56C6C">!</span></template>
-          </el-statistic>
-        </el-card>
-      </el-col>
-      <el-col :span="4">
-        <el-card shadow="hover" body-style="text-align: center">
           <el-statistic title="智能推荐" :value="dashboard.summary.recommendCount || 0">
             <template #suffix>
               <router-link to="/recommend" style="font-size: 12px">查看</router-link>
             </template>
+          </el-statistic>
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <!-- Row 2: Recommend level distribution -->
+    <el-row :gutter="16" style="margin-bottom: 16px">
+      <el-col :span="6">
+        <el-card shadow="hover" body-style="text-align: center">
+          <el-statistic title="A级 强烈推荐" :value="dashboard.summary.levelACount || 0">
+            <template #prefix><span style="color: #67C23A; font-weight: bold">A</span></template>
+          </el-statistic>
+        </el-card>
+      </el-col>
+      <el-col :span="6">
+        <el-card shadow="hover" body-style="text-align: center">
+          <el-statistic title="B级 推荐" :value="dashboard.summary.levelBCount || 0">
+            <template #prefix><span style="color: #409EFF; font-weight: bold">B</span></template>
+          </el-statistic>
+        </el-card>
+      </el-col>
+      <el-col :span="6">
+        <el-card shadow="hover" body-style="text-align: center">
+          <el-statistic title="C级 观察" :value="dashboard.summary.levelCCount || 0">
+            <template #prefix><span style="color: #E6A23C; font-weight: bold">C</span></template>
+          </el-statistic>
+        </el-card>
+      </el-col>
+      <el-col :span="6">
+        <el-card shadow="hover" body-style="text-align: center">
+          <el-statistic title="D级 不推荐" :value="dashboard.summary.levelDCount || 0">
+            <template #prefix><span style="color: #909399; font-weight: bold">D</span></template>
           </el-statistic>
         </el-card>
       </el-col>

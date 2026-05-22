@@ -44,6 +44,15 @@ public class DashboardController {
         data.put("recommendCount", scoreMapper.selectCount(
                 new LambdaQueryWrapper<ProductScore>().ge(ProductScore::getRecommendIndex, 60)));
 
+        data.put("levelACount", scoreMapper.selectCount(
+                new LambdaQueryWrapper<ProductScore>().eq(ProductScore::getRecommendLevel, "A")));
+        data.put("levelBCount", scoreMapper.selectCount(
+                new LambdaQueryWrapper<ProductScore>().eq(ProductScore::getRecommendLevel, "B")));
+        data.put("levelCCount", scoreMapper.selectCount(
+                new LambdaQueryWrapper<ProductScore>().eq(ProductScore::getRecommendLevel, "C")));
+        data.put("levelDCount", scoreMapper.selectCount(
+                new LambdaQueryWrapper<ProductScore>().eq(ProductScore::getRecommendLevel, "D")));
+
         List<CollectTask> recentTasks = taskMapper.selectList(
                 new LambdaQueryWrapper<CollectTask>().orderByDesc(CollectTask::getStartedAt).last("LIMIT 1"));
         if (!recentTasks.isEmpty()) {
