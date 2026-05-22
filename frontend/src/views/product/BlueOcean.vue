@@ -10,9 +10,24 @@
         <el-table-column prop="product.title" label="商品名称" min-width="200" show-overflow-tooltip />
         <el-table-column prop="product.price" label="价格" width="90" />
         <el-table-column prop="score.totalScore" label="综合分" width="90" sortable />
+        <el-table-column label="等级" width="70" align="center">
+          <template #default="{ row }">
+            <span :style="{ fontWeight: 'bold', fontSize: '16px', color: { A: '#67C23A', B: '#409EFF', C: '#E6A23C', D: '#909399' }[row.score?.recommendLevel] || '#909399' }">
+              {{ row.score?.recommendLevel || '-' }}
+            </span>
+          </template>
+        </el-table-column>
         <el-table-column label="行动建议" width="110" align="center">
           <template #default="{ row }">
             <el-tag size="small">可以测试</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="角色" width="80" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.score?.portfolioRole" size="small" :type="{ '利润款': 'warning', '引流款': 'success', '测试款': '', '品牌款': 'danger' }[row.score.portfolioRole] || 'info'">
+              {{ row.score.portfolioRole }}
+            </el-tag>
+            <span v-else>-</span>
           </template>
         </el-table-column>
         <el-table-column label="风险" width="80" align="center">
